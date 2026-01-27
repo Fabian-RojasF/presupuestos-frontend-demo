@@ -1,0 +1,87 @@
+.logincont {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 80vh;
+  padding: 20px;
+}
+
+.formulario {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  width: 100%;
+  max-width: 400px;
+  padding: 40px;
+  border: 1px solid #ddd;
+  border-radius: 8px;
+  background-color: #fff;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+}
+
+.user,
+.password {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.labelsito {
+  font-size: 14px;
+  color: #333;
+}
+
+.labelsito[type="text"],
+.labelsito[type="password"],
+.labelsito:not([type]) {
+  padding: 10px 12px;
+  border: 1px solid #ccc;
+  border-radius: 4px;
+  font-size: 14px;
+  transition: border-color 0.2s;
+}
+
+.labelsito[type="text"]:focus,
+.labelsito[type="password"]:focus,
+.labelsito:not([type]):focus {
+  outline: none;
+  border-color: #666;
+}
+
+.send {
+  display: flex;
+  justify-content: center;
+  margin-top: 10px;
+}
+
+.inputsito{
+  font-weight: bold;
+  padding: 5px;
+
+}
+
+.sendbutton {
+  padding: 12px 40px;
+  background-color: #333;
+  color: white;
+  border: none;
+  border-radius: 4px;
+  font-size: 14px;
+  cursor: pointer;
+  transition: background-color 0.2s;
+}
+
+.sendbutton:hover {
+  background-color: #555;
+}
+
+.sendbutton:active {
+  background-color: #222;
+}
+
+.titulo{
+
+  text-align: center;
+  font-weight: bold;
+  border-bottom: 1px solid black;
+}
