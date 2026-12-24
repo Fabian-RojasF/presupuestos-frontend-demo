@@ -3,7 +3,6 @@
     material: string;
     precio: number;
     cantidad: number;
-    unidad: string;
     total: number;
   }
 
@@ -13,6 +12,13 @@
     cantidad: number;
     unidad: string;
     total: number;
+  }
+
+  export interface Trabajo {
+    name: string;
+    total: number;
+    materiales: Materiales[];
+    mano_de_obra: ManoDeObra[];
   }
 
   export interface PresupuestoResponse {
@@ -27,8 +33,7 @@
     sub_total: number;
     iva: number;
     total: number;
-    materiales: Materiales[];
-    mano_de_obra: ManoDeObra[];
+    trabajos: Trabajo[];
   }
 
 

@@ -3,16 +3,23 @@
 import { useRouter } from "next/navigation";
 import Upbar from "../../components/Upbar/Upbar";
 import { useEffect, useState } from "react";
+import Image from "next/image";
 import { sessionValidator } from "../../lib/auth";
 import CrearPresupuesto from "@/app/api/post_presupuestos";
-import { Presupuesto } from "@/app/models/Presupuesto";
+import {
+  ManoDeObra,
+  Materiales,
+  Presupuesto,
+  Trabajo,
+} from "@/app/models/Presupuesto";
 import { PresupuestoResponse } from "@/app/models/PresupuestoResponse";
-import { Materiales } from "@/app/models/Presupuesto";
-import { ManoDeObra } from "@/app/models/Presupuesto";
 import { descargarPDF } from "@/app/api/get_pdf";
 import styles from "./crear.module.css";
 
-export default function crearPresupuesto() {
+const formatCurrency = (amount: number) =>
+  `$${Math.round(amount).toLocaleString("es-CL")}`;
+
+export default function CrearPresupuestoPage() {
   const router = useRouter();
   useEffect(() => {
     const validar = async () => {
@@ -30,29 +37,29 @@ export default function crearPresupuesto() {
     validar();
   }, [router]);
 
-  const materiales_vacio: Materiales = {
+  const crearMaterialVacio = (): Materiales => ({
     material: "",
     precio: 0,
     cantidad: 0,
-    unidad: "",
     total: 0,
-  };
+  });
 
-  const mano_obra_vacio: ManoDeObra = {
+  const crearManoObraVacio = (): ManoDeObra => ({
     descripcion: "",
     precio: 0,
     cantidad: 0,
     unidad: "",
     total: 0,
-  };
+  });
 
-  let mano_obra: ManoDeObra[] = [];
-  mano_obra.push(mano_obra_vacio);
+  const crearTrabajoVacio = (): Trabajo => ({
+    name: "",
+    total: 0,
+    materiales: [crearMaterialVacio()],
+    mano_de_obra: [crearManoObraVacio()],
+  });
 
-  let materiales_empty: Materiales[] = [];
-  materiales_empty.push(materiales_vacio);
-
-  const presupuesto_vacio: Presupuesto = {
+  const crearPresupuestoVacio = (): Presupuesto => ({
     pdf_id: "",
     nombre: "",
     fecha_emision: "",
@@ -63,11 +70,10 @@ export default function crearPresupuesto() {
     sub_total: 0,
     iva: 0,
     total: 0,
-    materiales: materiales_empty,
-    mano_de_obra: mano_obra,
-  };
+    trabajos: [crearTrabajoVacio()],
+  });
 
-  const presupuesto_vacio_final: PresupuestoResponse = {
+  const crearPresupuestoResponseVacio = (): PresupuestoResponse => ({
     id: 0,
     pdf_id: "",
     nombre: "",
@@ -79,18 +85,23 @@ export default function crearPresupuesto() {
     sub_total: 0,
     iva: 0,
     total: 0,
-    materiales: materiales_empty,
-    mano_de_obra: mano_obra,
-  };
+    trabajos: [crearTrabajoVacio()],
+  });
 
   const [PresupuestoFinal, setPresupuestoFinal] = useState<PresupuestoResponse>(
-    presupuesto_vacio_final,
+    crearPresupuestoResponseVacio(),
   );
-
-  const [Presupuesto, setPresupuesto] =
-    useState<Presupuesto>(presupuesto_vacio);
-
+  const [Presupuesto, setPresupuesto] = useState<Presupuesto>(
+    crearPresupuestoVacio(),
+  );
   const [CreateOK, setCreateOK] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+
+  const fechaHoy = new Intl.DateTimeFormat("es-CL", {
+    day: "2-digit",
+    month: "long",
+    year: "numeric",
+  }).format(new Date());
 
   const actualizarPresupuesto = <K extends keyof Presupuesto>(
     campo: K,
@@ -102,435 +113,750 @@ export default function crearPresupuesto() {
     }));
   };
 
+  const actualizarTrabajo = <K extends keyof Trabajo>(
+    trabajoIndex: number,
+    campo: K,
+    valor: Trabajo[K],
+  ) => {
+    setPresupuesto((prev) => {
+      const trabajos = [...prev.trabajos];
+      trabajos[trabajoIndex] = {
+        ...trabajos[trabajoIndex],
+        [campo]: valor,
+      };
+
+      return {
+        ...prev,
+        trabajos,
+      };
+    });
+  };
+
   const actualizarMaterial = <K extends keyof Materiales>(
+    trabajoIndex: number,
     index: number,
     campo: K,
     valor: Materiales[K],
   ) => {
     setPresupuesto((prev) => {
-      const nuevosMateriales = [...prev.materiales];
+      const trabajos = [...prev.trabajos];
+      const trabajo = trabajos[trabajoIndex];
+      const nuevosMateriales = [...trabajo.materiales];
       nuevosMateriales[index] = {
         ...nuevosMateriales[index],
         [campo]: valor,
       };
+      trabajos[trabajoIndex] = {
+        ...trabajo,
+        materiales: nuevosMateriales,
+      };
 
       return {
         ...prev,
-        materiales: nuevosMateriales,
+        trabajos,
       };
     });
   };
 
-  const agregarMaterial = () => {
-    setPresupuesto((prev) => ({
-      ...prev,
-      materiales: [...prev.materiales, materiales_vacio],
-    }));
+  const agregarMaterial = (trabajoIndex: number) => {
+    setPresupuesto((prev) => {
+      const trabajos = [...prev.trabajos];
+      const trabajo = trabajos[trabajoIndex];
+      trabajos[trabajoIndex] = {
+        ...trabajo,
+        materiales: [...trabajo.materiales, crearMaterialVacio()],
+      };
+
+      return {
+        ...prev,
+        trabajos,
+      };
+    });
   };
 
   const actualizarManoDeObra = <K extends keyof ManoDeObra>(
+    trabajoIndex: number,
     index: number,
     campo: K,
     valor: ManoDeObra[K],
   ) => {
     setPresupuesto((prev) => {
-      const nuevasLineas = [...prev.mano_de_obra];
+      const trabajos = [...prev.trabajos];
+      const trabajo = trabajos[trabajoIndex];
+      const nuevasLineas = [...trabajo.mano_de_obra];
       nuevasLineas[index] = {
         ...nuevasLineas[index],
         [campo]: valor,
       };
+      trabajos[trabajoIndex] = {
+        ...trabajo,
+        mano_de_obra: nuevasLineas,
+      };
 
       return {
         ...prev,
-        mano_de_obra: nuevasLineas,
+        trabajos,
       };
     });
   };
 
-  const agregarManoDeObra = () => {
-    setPresupuesto((prev) => ({
-      ...prev,
-      mano_de_obra: [...prev.mano_de_obra, mano_obra_vacio],
-    }));
-  };
-
-  const eliminarMaterial = (index: number) => {
-    setPresupuesto((prev) => ({
-      ...prev,
-      materiales: prev.materiales.filter((_, i) => i !== index),
-    }));
-  };
-
-  const eliminarManoObra = (index: number) => {
-    setPresupuesto((prev) => ({
-      ...prev,
-      mano_de_obra: prev.mano_de_obra.filter((_, i) => i !== index),
-    }));
-  };
-
-  const construir_presupuesto = (Presupuesto: Presupuesto) => {
-    let materiales: Materiales[] = [];
-    let mano_obras: ManoDeObra[] = [];
-    let copia_material: Materiales;
-    let copia_mano_obra: ManoDeObra;
-
-    let sub_total_materiales = 0;
-    let sub_total_mano_obra = 0;
-
-    Presupuesto.materiales.forEach((material) => {
-      copia_material = {
-        material: material.material,
-        precio: material.precio,
-        cantidad: material.cantidad,
-        unidad: material.unidad,
-        total: material.cantidad * material.precio,
+  const agregarManoDeObra = (trabajoIndex: number) => {
+    setPresupuesto((prev) => {
+      const trabajos = [...prev.trabajos];
+      const trabajo = trabajos[trabajoIndex];
+      trabajos[trabajoIndex] = {
+        ...trabajo,
+        mano_de_obra: [...trabajo.mano_de_obra, crearManoObraVacio()],
       };
 
-      sub_total_materiales =
-        sub_total_materiales + material.cantidad * material.precio;
-      materiales.push(copia_material);
+      return {
+        ...prev,
+        trabajos,
+      };
     });
+  };
 
-    Presupuesto.mano_de_obra.forEach((mano_obra) => {
-      copia_mano_obra = {
-        descripcion: mano_obra.descripcion,
-        precio: mano_obra.precio,
-        cantidad: mano_obra.cantidad,
-        unidad: mano_obra.unidad,
-        total: mano_obra.precio * mano_obra.cantidad,
+  const eliminarMaterial = (trabajoIndex: number, index: number) => {
+    setPresupuesto((prev) => {
+      const trabajos = [...prev.trabajos];
+      const trabajo = trabajos[trabajoIndex];
+      const materiales = trabajo.materiales.filter((_, i) => i !== index);
+      trabajos[trabajoIndex] = {
+        ...trabajo,
+        materiales: materiales.length > 0 ? materiales : [crearMaterialVacio()],
       };
 
-      sub_total_mano_obra =
-        sub_total_mano_obra + mano_obra.precio * mano_obra.cantidad;
-      mano_obras.push(copia_mano_obra);
+      return {
+        ...prev,
+        trabajos,
+      };
+    });
+  };
+
+  const eliminarManoObra = (trabajoIndex: number, index: number) => {
+    setPresupuesto((prev) => {
+      const trabajos = [...prev.trabajos];
+      const trabajo = trabajos[trabajoIndex];
+      const manoDeObra = trabajo.mano_de_obra.filter((_, i) => i !== index);
+      trabajos[trabajoIndex] = {
+        ...trabajo,
+        mano_de_obra:
+          manoDeObra.length > 0 ? manoDeObra : [crearManoObraVacio()],
+      };
+
+      return {
+        ...prev,
+        trabajos,
+      };
+    });
+  };
+
+  const agregarTrabajo = () => {
+    setPresupuesto((prev) => ({
+      ...prev,
+      trabajos: [...prev.trabajos, crearTrabajoVacio()],
+    }));
+  };
+
+  const eliminarTrabajo = (trabajoIndex: number) => {
+    setPresupuesto((prev) => {
+      if (prev.trabajos.length <= 1) {
+        return prev;
+      }
+
+      return {
+        ...prev,
+        trabajos: prev.trabajos.filter((_, index) => index !== trabajoIndex),
+      };
+    });
+  };
+
+  const construir_presupuesto = (presupuesto: Presupuesto) => {
+    let sub_total = 0;
+
+    const trabajos = presupuesto.trabajos.map((trabajo) => {
+      let sub_total_materiales = 0;
+      let sub_total_mano_obra = 0;
+
+      const materiales = trabajo.materiales.map((material) => {
+        const total = material.cantidad * material.precio;
+        sub_total_materiales = sub_total_materiales + total;
+
+        return {
+          ...material,
+          total,
+        };
+      });
+
+      const mano_de_obra = trabajo.mano_de_obra.map((mano_obra) => {
+        const total = mano_obra.precio * mano_obra.cantidad;
+        sub_total_mano_obra = sub_total_mano_obra + total;
+
+        return {
+          ...mano_obra,
+          total,
+        };
+      });
+
+      const totalTrabajo = sub_total_materiales + sub_total_mano_obra;
+      sub_total = sub_total + totalTrabajo;
+
+      return {
+        ...trabajo,
+        total: totalTrabajo,
+        materiales,
+        mano_de_obra,
+      };
     });
 
-    const sub_total = sub_total_mano_obra + sub_total_materiales;
     const iva = Math.round(sub_total * 0.19);
     const total = sub_total + iva;
 
-    let nuevo_presupuesto: Presupuesto = {
+    const nuevo_presupuesto: Presupuesto = {
       pdf_id: "A0_Test",
-      nombre: Presupuesto.nombre,
+      nombre: presupuesto.nombre,
       fecha_emision: new Date().toISOString().split("Z")[0],
-      nombre_cliente: Presupuesto.nombre_cliente,
-      direccion_cliente: Presupuesto.direccion_cliente,
-      telefono_cliente: Presupuesto.telefono_cliente,
-      sub_total: sub_total,
-      consideraciones: Presupuesto.consideraciones,
-      iva: iva,
-      total: total,
-      materiales: materiales,
-      mano_de_obra: mano_obras,
+      nombre_cliente: presupuesto.nombre_cliente,
+      direccion_cliente: presupuesto.direccion_cliente,
+      telefono_cliente: presupuesto.telefono_cliente,
+      sub_total,
+      consideraciones: presupuesto.consideraciones,
+      iva,
+      total,
+      trabajos,
     };
     return nuevo_presupuesto;
   };
 
-  const totalsito = () => {
-    let sub_total1 = 0;
-    Presupuesto.materiales.forEach(
-      (material) =>
-        (sub_total1 = sub_total1 + material.cantidad * material.precio),
-    );
+  const calcularSubtotal = () => {
+    let total = 0;
 
-    let sub_total2 = 0;
-    Presupuesto.mano_de_obra.forEach(
-      (manoObra) =>
-        (sub_total2 = sub_total2 + manoObra.cantidad * manoObra.precio),
-    );
+    Presupuesto.trabajos.forEach((trabajo) => {
+      trabajo.materiales.forEach((material) => {
+        total = total + material.cantidad * material.precio;
+      });
 
-    return sub_total1 + sub_total2;
+      trabajo.mano_de_obra.forEach((manoObra) => {
+        total = total + manoObra.cantidad * manoObra.precio;
+      });
+    });
+
+    return total;
   };
 
   const subirPresupuesto = async (e: React.FormEvent) => {
     e.preventDefault();
-    const presupuesto = construir_presupuesto(Presupuesto);
-    const response = await CrearPresupuesto(presupuesto);
-    if (!response) {
-      console.log(presupuesto);
-      alert("Ha ocurrido un error al enviar el presupuesto!");
-    } else {
-      setPresupuestoFinal(response);
-      setPresupuesto(presupuesto_vacio);
-      setCreateOK(true);
+    setIsSubmitting(true);
+    try {
+      const presupuesto = construir_presupuesto(Presupuesto);
+      const response = await CrearPresupuesto(presupuesto);
+      if (!response) {
+        console.log(presupuesto);
+        alert("Ha ocurrido un error al enviar el presupuesto.");
+      } else {
+        setPresupuestoFinal(response);
+        setPresupuesto(crearPresupuestoVacio());
+        setCreateOK(true);
+      }
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
+  const totalTrabajo = (trabajo: Trabajo) => {
+    let total = 0;
+
+    trabajo.mano_de_obra.forEach((mano) => {
+      total = total + mano.cantidad * mano.precio;
+    });
+
+    trabajo.materiales.forEach((material) => {
+      total = total + material.cantidad * material.precio;
+    });
+
+    return total;
+  };
+
+  const totalMaterial = (trabajo: Trabajo) => {
+    let total = 0;
+
+    trabajo.materiales.forEach((material) => {
+      total = total + material.cantidad * material.precio;
+    });
+
+    return total;
+  };
+
+  const totalManoObra = (trabajo: Trabajo) => {
+    let total = 0;
+
+    trabajo.mano_de_obra.forEach((mano) => {
+      total = total + mano.cantidad * mano.precio;
+    });
+
+    return total;
+  };
+
+  const subtotalGeneral = calcularSubtotal();
+  const ivaGeneral = Math.round(subtotalGeneral * 0.19);
+  const totalGeneral = subtotalGeneral + ivaGeneral;
+
   return (
     <div>
-      <Upbar></Upbar>
-      <div className={styles.spacer}></div>
-      <div className={styles.formcont}>
-        <div>
-          <h1 className={styles.titulos}>Crear Presupuesto: </h1>
-        </div>
-        <form onSubmit={subirPresupuesto} className={styles.formcont}>
-          <div className={styles.contenedorsito}>
-            <div className={styles.combinacion}>
-              <label className={styles.labelsito}>Nombre presupuesto: </label>
+      <Upbar />
+      <main className={styles.page}>
+        <form onSubmit={subirPresupuesto} className={styles.sheet}>
+          {/* Encabezado del documento */}
+          <header className={styles.docHeader}>
+            <div className={styles.docHeaderMain}>
+              <label htmlFor="nombre_presupuesto" className={styles.docKind}>
+                Presupuesto
+              </label>
               <input
-                type='text'
-                className={styles.inputsito}
+                id="nombre_presupuesto"
+                type="text"
+                className={styles.docTitleInput}
+                placeholder="Título del presupuesto (ej. Remodelación cocina)"
                 value={Presupuesto.nombre}
                 onChange={(e) => {
                   actualizarPresupuesto("nombre", e.target.value);
                 }}
                 required
-              ></input>
+              />
             </div>
-            <div className={styles.combinacion}>
-              <label className={styles.labelsito}>Nombre cliente: </label>
-              <input
-                type='text'
-                className={styles.inputsito}
-                id='nombre_cliente'
-                value={Presupuesto.nombre_cliente}
-                maxLength={28}
-                onChange={(e) => {
-                  actualizarPresupuesto("nombre_cliente", e.target.value);
-                }}
+            <div className={styles.docMeta}>
+              <span className={styles.docMetaLabel}>Fecha de emisión</span>
+              <span className={styles.docMetaValue}>{fechaHoy}</span>
+            </div>
+          </header>
+
+          {/* Datos del cliente */}
+          <section className={styles.clientSection}>
+            <h2 className={styles.sectionHeading}>Datos del cliente</h2>
+            <div className={styles.clientGrid}>
+              <div className={styles.field}>
+                <label htmlFor="nombre_cliente" className={styles.fieldLabel}>
+                  Cliente
+                </label>
+                <input
+                  id="nombre_cliente"
+                  type="text"
+                  className={styles.docInput}
+                  placeholder="Nombre o razón social"
+                  value={Presupuesto.nombre_cliente}
+                  maxLength={28}
+                  onChange={(e) => {
+                    actualizarPresupuesto("nombre_cliente", e.target.value);
+                  }}
+                  required
+                />
+              </div>
+
+              <div className={styles.field}>
+                <label htmlFor="telefono_cliente" className={styles.fieldLabel}>
+                  Teléfono
+                </label>
+                <input
+                  id="telefono_cliente"
+                  type="text"
+                  className={styles.docInput}
+                  placeholder="+56 9 0000 0000"
+                  value={Presupuesto.telefono_cliente}
+                  maxLength={14}
+                  onChange={(e) => {
+                    actualizarPresupuesto("telefono_cliente", e.target.value);
+                  }}
+                  required
+                />
+              </div>
+
+              <div className={`${styles.field} ${styles.clientAddressField}`}>
+                <label
+                  htmlFor="direccion_cliente"
+                  className={styles.fieldLabel}
+                >
+                  Dirección
+                </label>
+                <input
+                  id="direccion_cliente"
+                  type="text"
+                  className={styles.docInput}
+                  placeholder="Calle, número y comuna"
+                  value={Presupuesto.direccion_cliente}
+                  maxLength={38}
+                  onChange={(e) => {
+                    actualizarPresupuesto("direccion_cliente", e.target.value);
+                  }}
+                  required
+                />
+              </div>
+            </div>
+          </section>
+
+          {/* Detalle de trabajos */}
+          <div className={styles.trabajosList}>
+            {Presupuesto.trabajos.map((trabajo, trabajoIndex) => (
+              <section className={styles.trabajoSection} key={trabajoIndex}>
+                <div className={styles.trabajoHeader}>
+                  <div className={styles.trabajoTitleGroup}>
+                    <span className={styles.trabajoBadge}>
+                      Trabajo {trabajoIndex + 1}
+                    </span>
+                    <input
+                      type="text"
+                      aria-label={`Nombre del trabajo ${trabajoIndex + 1}`}
+                      className={styles.trabajoNameInput}
+                      placeholder="Nombre de la partida o trabajo"
+                      value={trabajo.name}
+                      onChange={(e) => {
+                        actualizarTrabajo(trabajoIndex, "name", e.target.value);
+                      }}
+                      required
+                    />
+                  </div>
+                  {Presupuesto.trabajos.length > 1 && (
+                    <button
+                      className={styles.removeTrabajoBtn}
+                      type="button"
+                      onClick={() => eliminarTrabajo(trabajoIndex)}
+                    >
+                      Eliminar trabajo
+                    </button>
+                  )}
+                </div>
+
+                {/* Tabla de Materiales */}
+                <div className={styles.subBlock}>
+                  <h3 className={styles.subBlockTitle}>Materiales</h3>
+                  <div className={styles.tableHeaderMat}>
+                    <span>Material</span>
+                    <span className={styles.alignRight}>Precio unitario</span>
+                    <span className={styles.alignRight}>Cantidad</span>
+                    <span className={styles.alignRight}>Subtotal</span>
+                    <span />
+                  </div>
+
+                  {trabajo.materiales.map((material, index) => (
+                    <div
+                      className={styles.tableRowMat}
+                      key={`${trabajoIndex}-mat-${index}`}
+                    >
+                      <input
+                        type="text"
+                        aria-label="Nombre del material"
+                        className={styles.cellInput}
+                        placeholder="Descripción del material"
+                        value={material.material}
+                        maxLength={32}
+                        onChange={(e) => {
+                          actualizarMaterial(
+                            trabajoIndex,
+                            index,
+                            "material",
+                            e.target.value,
+                          );
+                        }}
+                        required
+                      />
+
+                      <div className={styles.currencyField}>
+                        <span className={styles.currencyPrefix}>$</span>
+                        <input
+                          type="number"
+                          min="0"
+                          aria-label="Precio del material"
+                          placeholder="0"
+                          value={material.precio || ""}
+                          className={`${styles.cellInput} ${styles.cellInputNumeric}`}
+                          onChange={(e) => {
+                            actualizarMaterial(
+                              trabajoIndex,
+                              index,
+                              "precio",
+                              Number(e.target.value),
+                            );
+                          }}
+                          required
+                        />
+                      </div>
+
+                      <input
+                        type="number"
+                        min="0"
+                        aria-label="Cantidad de material"
+                        placeholder="0"
+                        className={`${styles.cellInput} ${styles.cellInputNumeric}`}
+                        value={material.cantidad || ""}
+                        onChange={(e) => {
+                          actualizarMaterial(
+                            trabajoIndex,
+                            index,
+                            "cantidad",
+                            Number(e.target.value),
+                          );
+                        }}
+                        required
+                      />
+
+                      <span className={styles.cellTotal}>
+                        {formatCurrency(material.cantidad * material.precio)}
+                      </span>
+
+                      {index > 0 ? (
+                        <button
+                          className={styles.removeRowBtn}
+                          type="button"
+                          title="Eliminar material"
+                          aria-label="Eliminar material"
+                          onClick={() => eliminarMaterial(trabajoIndex, index)}
+                        >
+                          ×
+                        </button>
+                      ) : (
+                        <span className={styles.rowSlotEmpty} />
+                      )}
+                    </div>
+                  ))}
+
+                  <div className={styles.subBlockFooter}>
+                    <button
+                      className={styles.addLineBtn}
+                      type="button"
+                      onClick={() => agregarMaterial(trabajoIndex)}
+                    >
+                      + Agregar material
+                    </button>
+                    <div className={styles.subTotalInline}>
+                      <span>Subtotal materiales</span>
+                      <strong>{formatCurrency(totalMaterial(trabajo))}</strong>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Tabla de Mano de Obra */}
+                <div className={styles.subBlock}>
+                  <h3 className={styles.subBlockTitle}>Mano de obra</h3>
+                  <div className={styles.tableHeaderMo}>
+                    <span>Descripción</span>
+                    <span className={styles.alignRight}>Precio unitario</span>
+                    <span className={styles.alignRight}>Cantidad</span>
+                    <span>Unidad</span>
+                    <span className={styles.alignRight}>Subtotal</span>
+                    <span />
+                  </div>
+
+                  {trabajo.mano_de_obra.map((manoObra, index) => (
+                    <div
+                      className={styles.tableRowMo}
+                      key={`${trabajoIndex}-mo-${index}`}
+                    >
+                      <input
+                        type="text"
+                        aria-label="Descripción de mano de obra"
+                        className={styles.cellInput}
+                        placeholder="Descripción de la labor"
+                        maxLength={32}
+                        value={manoObra.descripcion}
+                        onChange={(e) => {
+                          actualizarManoDeObra(
+                            trabajoIndex,
+                            index,
+                            "descripcion",
+                            e.target.value,
+                          );
+                        }}
+                        required
+                      />
+
+                      <div className={styles.currencyField}>
+                        <span className={styles.currencyPrefix}>$</span>
+                        <input
+                          type="number"
+                          min="0"
+                          aria-label="Precio de mano de obra"
+                          placeholder="0"
+                          className={`${styles.cellInput} ${styles.cellInputNumeric}`}
+                          value={manoObra.precio || ""}
+                          onChange={(e) => {
+                            actualizarManoDeObra(
+                              trabajoIndex,
+                              index,
+                              "precio",
+                              Number(e.target.value),
+                            );
+                          }}
+                          required
+                        />
+                      </div>
+
+                      <input
+                        type="number"
+                        min="0"
+                        aria-label="Cantidad de mano de obra"
+                        placeholder="0"
+                        className={`${styles.cellInput} ${styles.cellInputNumeric}`}
+                        value={manoObra.cantidad || ""}
+                        onChange={(e) => {
+                          actualizarManoDeObra(
+                            trabajoIndex,
+                            index,
+                            "cantidad",
+                            Number(e.target.value),
+                          );
+                        }}
+                        required
+                      />
+
+                      <input
+                        type="text"
+                        aria-label="Unidad"
+                        placeholder="m², hrs, gl"
+                        className={styles.cellInput}
+                        value={manoObra.unidad}
+                        onChange={(e) => {
+                          actualizarManoDeObra(
+                            trabajoIndex,
+                            index,
+                            "unidad",
+                            e.target.value,
+                          );
+                        }}
+                        required
+                      />
+
+                      <span className={styles.cellTotal}>
+                        {formatCurrency(manoObra.cantidad * manoObra.precio)}
+                      </span>
+
+                      {index > 0 ? (
+                        <button
+                          className={styles.removeRowBtn}
+                          type="button"
+                          title="Eliminar mano de obra"
+                          aria-label="Eliminar mano de obra"
+                          onClick={() => eliminarManoObra(trabajoIndex, index)}
+                        >
+                          ×
+                        </button>
+                      ) : (
+                        <span className={styles.rowSlotEmpty} />
+                      )}
+                    </div>
+                  ))}
+
+                  <div className={styles.subBlockFooter}>
+                    <button
+                      className={styles.addLineBtn}
+                      type="button"
+                      onClick={() => agregarManoDeObra(trabajoIndex)}
+                    >
+                      + Agregar mano de obra
+                    </button>
+                    <div className={styles.subTotalInline}>
+                      <span>Subtotal mano de obra</span>
+                      <strong>{formatCurrency(totalManoObra(trabajo))}</strong>
+                    </div>
+                  </div>
+                </div>
+
+                <div className={styles.trabajoTotalRow}>
+                  <span>Total trabajo {trabajoIndex + 1}</span>
+                  <strong>{formatCurrency(totalTrabajo(trabajo))}</strong>
+                </div>
+              </section>
+            ))}
+          </div>
+
+          <div className={styles.addTrabajoRow}>
+            <button
+              className={styles.addTrabajoBtn}
+              type="button"
+              onClick={agregarTrabajo}
+            >
+              + Agregar otro trabajo
+            </button>
+          </div>
+
+          {/* Pie del documento: Consideraciones y Resumen */}
+          <footer className={styles.docFooter}>
+            <div className={styles.field}>
+              <label htmlFor="consideraciones" className={styles.sectionHeading}>
+                Consideraciones
+              </label>
+              <textarea
+                id="consideraciones"
+                className={styles.notesTextarea}
+                placeholder="Condiciones de pago, validez de la oferta, plazos de entrega u observaciones..."
+                value={Presupuesto.consideraciones}
+                onChange={(e) =>
+                  actualizarPresupuesto("consideraciones", e.target.value)
+                }
                 required
-              ></input>
+              />
             </div>
-            <div className={styles.combinacion}>
-              <label className={styles.labelsito}>Direccion cliente: </label>
-              <input
-                type='text'
-                className={styles.inputsito}
-                id='direccion_cliente'
-                value={Presupuesto.direccion_cliente}
-                maxLength={38}
-                onChange={(e) => {
-                  actualizarPresupuesto("direccion_cliente", e.target.value);
-                }}
-              ></input>
-            </div>
-            <div className={styles.combinacion}>
-              <label className={styles.labelsito}>Telefono cliente: </label>
-              <input
-                type='text'
-                className={styles.inputsito}
-                id='telefono_cliente'
-                value={Presupuesto.telefono_cliente}
-                maxLength={14}
-                onChange={(e) => {
-                  actualizarPresupuesto("telefono_cliente", e.target.value);
-                }}
-              ></input>
-            </div>
-          </div>
-          <h2>Materiales: </h2>
-          {Presupuesto.materiales.map((material, index) => (
-            <div className={styles.matcont} key={index}>
-              <div className={styles.combinacion}>
-                <label className={styles.labelsito}>Nombre: </label>
-                <input
-                  type='text'
-                  className={styles.inputsito}
-                  value={material.material}
-                  onChange={(e) => {
-                    actualizarMaterial(index, "material", e.target.value);
-                  }}
-                  required
-                ></input>
-              </div>
-              <div className={styles.combinacion}>
-                <label className={styles.labelsito}>Precio:</label>
-                <input
-                  type='number'
-                  value={material.precio || ""}
-                  className={styles.inputsitoPrecio}
-                  onChange={(e) => {
-                    actualizarMaterial(index, "precio", Number(e.target.value));
-                  }}
-                  required
-                ></input>
-              </div>
-              <div className={styles.combinacion}>
-                <label className={styles.labelsito}>Cantidad:</label>
-                <input
-                  type='number'
-                  className={styles.inputsitoCantidad}
-                  value={material.cantidad || ""}
-                  onChange={(e) => {
-                    actualizarMaterial(
-                      index,
-                      "cantidad",
-                      Number(e.target.value),
-                    );
-                  }}
-                  required
-                ></input>
-              </div>
-              <div className={styles.combinacion}>
-                <label className={styles.labelsito}>Unidad:</label>
-                <input
-                  type='text'
-                  className={styles.inputsitoUnidad}
-                  value={material.unidad}
-                  onChange={(e) => {
-                    actualizarMaterial(index, "unidad", e.target.value);
-                  }}
-                  required
-                ></input>
-              </div>
 
-              <p className='inputsito'>
-                Total = ${material.cantidad * material.precio}
-              </p>
-              {index > 0 && (
-                <button
-                  className={styles.cross}
-                  type='button'
-                  onClick={() => eliminarMaterial(index)}
-                >
-                  ✖
-                </button>
-              )}
+            <div className={styles.summaryLedger}>
+              <div className={styles.summaryRow}>
+                <span>Subtotal neto</span>
+                <span>{formatCurrency(subtotalGeneral)}</span>
+              </div>
+              <div className={styles.summaryRow}>
+                <span>IVA (19%)</span>
+                <span>{formatCurrency(ivaGeneral)}</span>
+              </div>
+              <div className={styles.summaryGrand}>
+                <span>Total</span>
+                <span>{formatCurrency(totalGeneral)}</span>
+              </div>
             </div>
-          ))}
-          <button
-            className={styles.plus}
-            type='button'
-            onClick={agregarMaterial}
-          >
-            ✚ Agregar linea detalle
-          </button>
-          <h2>Mano de Obra: </h2>
-          {Presupuesto.mano_de_obra.map((manoObra, index) => (
-            <div className={styles.matcont} key={index}>
-              <div className={styles.combinacion}>
-                <label className={styles.labelsito}>Descripcion: </label>
-                <input
-                  className={styles.inputsito}
-                  type='text'
-                  value={manoObra.descripcion}
-                  onChange={(e) => {
-                    actualizarManoDeObra(index, "descripcion", e.target.value);
-                  }}
-                  required
-                ></input>
-              </div>
-              <div className={styles.combinacion}>
-                <label className={styles.labelsito}>Precio: </label>
-                <input
-                  className={styles.inputsitoPrecio}
-                  value={manoObra.precio || ""}
-                  type='number'
-                  onChange={(e) => {
-                    actualizarManoDeObra(
-                      index,
-                      "precio",
-                      Number(e.target.value),
-                    );
-                  }}
-                  required
-                ></input>
-              </div>
-              <div className={styles.combinacion}>
-                <label className={styles.labelsito}>Cantidad: </label>
-                <input
-                  className={styles.inputsitoCantidad}
-                  type='number'
-                  value={manoObra.cantidad || ""}
-                  onChange={(e) => {
-                    actualizarManoDeObra(
-                      index,
-                      "cantidad",
-                      Number(e.target.value),
-                    );
-                  }}
-                  required
-                ></input>
-              </div>
-              <div className={styles.combinacion}>
-                <label className={styles.labelsito}>Unidad: </label>
-                <input
-                  className={styles.inputsitoUnidad}
-                  type='text'
-                  value={manoObra.unidad}
-                  onChange={(e) => {
-                    actualizarManoDeObra(index, "unidad", e.target.value);
-                  }}
-                  required
-                ></input>
-              </div>
-              <p>Total: ${manoObra.cantidad * manoObra.precio}</p>
+          </footer>
 
-              {index > 0 && (
-                <button
-                  className={styles.cross}
-                  type='button'
-                  onClick={() => eliminarManoObra(index)}
-                >
-                  ✖
-                </button>
-              )}
-            </div>
-          ))}
-          <button
-            className={styles.plus}
-            type='button'
-            onClick={agregarManoDeObra}
-          >
-            ✚ Agregar linea detalle
-          </button>
-          <div className={styles.combinacionC}>
-            <div>
-              <div className={styles.combinacion}>
-                <label className={styles.labelsito}>Consideraciones: </label>
-                <input
-                  className={styles.inputsitoC}
-                  type='text'
-                  value={Presupuesto.consideraciones}
-                  onChange={(e) =>
-                    actualizarPresupuesto("consideraciones", e.target.value)
-                  }
-                ></input>
-              </div>
-            </div>
-          </div>
-          <div>
-            <div className={styles.total}>
-              <p>Subtotal = ${totalsito()}</p>
-            </div>
-            <div className={styles.total}>
-              <p>IVA = ${Math.round(totalsito() * 0.19)}</p>
-            </div>
-            <div className={styles.total}>
-              <p>Total = ${Math.round(totalsito() * 1.19)}</p>
-            </div>
-          </div>
-          <div className={styles.enviarBoton}>
-            <input className={styles.descargar} type='submit'></input>
+          <div className={styles.actionsBar}>
+            <button
+              className={styles.submitBtn}
+              type="submit"
+              disabled={isSubmitting}
+            >
+              {isSubmitting ? "Guardando presupuesto..." : "Guardar presupuesto"}
+            </button>
           </div>
         </form>
-      </div>
+      </main>
+
       {CreateOK && (
-        <div className={styles.padre}>
-          <div className={styles.checkCont}>
-            <div className={styles.check}>
-              <img src='/green-check.png' />
-            </div>
-            <div className={styles.check}>
-              <p>Presupuesto creado exitosamente!</p>
-            </div>
-            <div className={styles.check}>
+        <div className={styles.modalBackdrop} role="dialog" aria-modal="true">
+          <div className={styles.modalCard}>
+            <Image
+              src="/green-check.png"
+              alt="Presupuesto creado"
+              width={48}
+              height={48}
+              className={styles.modalIcon}
+            />
+            <h2 className={styles.modalTitle}>Presupuesto guardado</h2>
+            <p className={styles.modalSubtitle}>
+              El documento está listo para descargarse en formato PDF.
+            </p>
+            <div className={styles.modalActions}>
               <button
-                className={styles.buttons}
-                onClick={() =>
-                  descargarPDF(PresupuestoFinal.id, PresupuestoFinal.nombre)
-                }
+                type="button"
+                className={styles.modalPrimaryBtn}
+                onClick={async () => {
+                  await descargarPDF(
+                    PresupuestoFinal.id,
+                    PresupuestoFinal.nombre,
+                  );
+                  setCreateOK(false);
+                }}
               >
-                Descargar Presupuesto
+                Descargar PDF
               </button>
-            </div>
-            <div className={styles.check}>
               <button
-                className={styles.buttons}
+                type="button"
+                className={styles.modalSecondaryBtn}
                 onClick={() => setCreateOK(false)}
               >
-                Salir
+                Crear otro presupuesto
               </button>
             </div>
           </div>

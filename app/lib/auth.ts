@@ -21,7 +21,7 @@ export async function getAccessToken(){
       return null;
     }
    return nuevo_token;
-   }catch(error){
+   }catch{
     console.log("Error de validacion");
     return null
    }
@@ -75,7 +75,7 @@ export async function renovarToken(){
   localStorage.setItem("accessToken", nuevoToken)
   return nuevoToken
 
-  }catch(error){
+  }catch{
     console.log("Error al renovar el token!, trata de volver a iniciar sesion");
     borrar_tokens();
     return null;
@@ -111,7 +111,7 @@ export async function sessionValidator(){
     return false
   }
   return true
-  }catch(error){
+  }catch{
     return false
 }    
   }

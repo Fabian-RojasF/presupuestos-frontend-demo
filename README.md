@@ -11,8 +11,8 @@ Este proyecto corresponde a una **versión de prueba**, no a la versión en prod
 - TypeScript
 - React
 - Next.js
-- HTML
-- CSS
+- Tailwind CSS
+- CSS Modules
 
 ---
 
@@ -33,7 +33,8 @@ Incluye:
   - Detalle de mano de obra
 - Generación de un presupuesto mediante consumo de la API
 - Visualización de un modal con opción de descarga del archivo **PDF** recién generado
-- Módulo de listado de presupuestos con opción de descarga individual del PDF
+- Módulo de listado de presupuestos con opción de edición y descarga individual del PDF
+- Edición de presupuestos existentes con recálculo automático de subtotales, IVA y total
 
 *Nota:* El manejo del token de autenticación se realiza mediante `localStorage`.  
 Si bien esta no es una práctica recomendada en entornos abiertos, en este caso se utilizó debido a que el proyecto está pensado para un uso personal, bajo un entorno controlado y con un único usuario en producción.
@@ -54,8 +55,6 @@ npm install
 ```
 
 ### 3. Variables de entorno
-
-3. Variables de entorno
 
 El proyecto utiliza variables de entorno para definir la URL de la API.
 Se incluye un archivo .env.example con la configuración necesaria.

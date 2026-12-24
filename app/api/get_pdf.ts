@@ -40,7 +40,8 @@ export async function descargarPDF(id: number, nombre: string){
       link.click();
 
       window.URL.revokeObjectURL(url);
-    } catch (error) {
+      
+    } catch {
       alert("Error al descargar PDF");
       return
     }

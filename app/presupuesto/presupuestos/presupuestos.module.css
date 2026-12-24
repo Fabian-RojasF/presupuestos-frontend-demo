@@ -1,63 +1,255 @@
-.botoncito{
-
-    border:2px solid white;
-    background-color: black;
-    color: white;
+.page {
+  min-height: calc(100vh - 100px);
+  background-color: #eceeeb;
+  padding: 40px 24px 72px;
+  font-family: var(--font-geist-sans), -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  color: #16202a;
 }
 
-.botoncito:hover{
-    transition: all 0.3s ease;
-    transform: scale(1.1);
-    box-shadow: 0 0 10px white;
+.sheet {
+  max-width: 920px;
+  margin: 0 auto;
+  background-color: #ffffff;
+  border-top: 4px solid #1b4353;
+  border-right: 1px solid #d6dce2;
+  border-bottom: 1px solid #d6dce2;
+  border-left: 1px solid #d6dce2;
+  border-radius: 2px;
+  box-shadow:
+    0 1px 2px rgba(22, 32, 42, 0.04),
+    0 16px 36px -12px rgba(22, 32, 42, 0.1);
+  padding: 36px 44px 40px;
 }
 
-.contenedorP {
-  max-width: 900px;
-  margin: 40px auto;
-  padding: 20px;
-}
-
-.presupuestocont {
+.header {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 16px 20px;
-  border-bottom: 1px solid #e0e0e0;
-  transition: background-color 0.2s ease;
+  gap: 16px;
+  padding-bottom: 22px;
+  border-bottom: 1px solid #d6dce2;
 }
 
-.presupuestocont:hover {
-  background-color: #f5f5f5;
+.titleGroup {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
 }
 
-.presupuestocont:first-child {
-  border-top: 1px solid #e0e0e0;
+.title {
+  margin: 0;
+  font-size: 24px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  color: #16202a;
 }
 
-.name {
+.count {
+  font-size: 13px;
+  color: #5b6773;
+  font-variant-numeric: tabular-nums;
+}
+
+.newBtn {
+  display: inline-flex;
+  align-items: center;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  color: #ffffff;
+  background-color: #1b4353;
+  border: 1px solid #1b4353;
+  border-radius: 3px;
+  padding: 9px 16px;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: background-color 0.15s ease;
+}
+
+.newBtn:hover {
+  background-color: #143340;
+}
+
+.newBtn:focus-visible {
+  outline: 2px solid #1b4353;
+  outline-offset: 2px;
+}
+
+/* Ledger Table */
+.tableHeader {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 150px 210px;
+  gap: 16px;
+  align-items: center;
+  padding: 16px 12px 10px;
+  border-bottom: 1px solid #16202a;
+  font-size: 12px;
+  font-weight: 500;
+  color: #5b6773;
+}
+
+.alignRight {
+  text-align: right;
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+}
+
+.row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 150px 210px;
+  gap: 16px;
+  align-items: center;
+  padding: 16px 12px;
+  border-bottom: 1px solid #edf0f3;
+  transition: background-color 0.14s ease;
+}
+
+.row:hover {
+  background-color: #f8fafb;
+}
+
+.row:last-child {
+  border-bottom: none;
+}
+
+.docInfo {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.docName {
   margin: 0;
   font-size: 15px;
-  color: #1a1a1a;
   font-weight: 500;
-  flex: 1;
-}
-
-.descargar {
-  padding: 8px 20px;
-  background-color: #333;
-  color: white;
-  border: none;
-  border-radius: 4px;
-  font-size: 14px;
-  cursor: pointer;
-  transition: background-color 0.2s ease;
+  color: #16202a;
+  overflow: hidden;
+  text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.descargar:hover {
-  background-color: #555;
+.docClient {
+  margin: 0;
+  font-size: 12px;
+  color: #5b6773;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
-.descargar:active {
-  background-color: #222;
+.docDate {
+  margin: 0;
+  font-size: 13px;
+  color: #5b6773;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.editBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 7px 14px;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  color: #16202a;
+  background-color: transparent;
+  border: 1px solid #cfd7df;
+  border-radius: 3px;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.editBtn:hover {
+  border-color: #8f9ca8;
+  background-color: #f2f5f7;
+}
+
+.editBtn:focus-visible {
+  outline: 2px solid #1b4353;
+  outline-offset: 2px;
+}
+
+.pdfBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 7px 14px;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  color: #ffffff;
+  background-color: #1b4353;
+  border: 1px solid #1b4353;
+  border-radius: 3px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 0.15s ease;
+}
+
+.pdfBtn:hover {
+  background-color: #143340;
+}
+
+.pdfBtn:focus-visible {
+  outline: 2px solid #1b4353;
+  outline-offset: 2px;
+}
+
+.emptyState {
+  padding: 48px 16px;
+  text-align: center;
+  color: #5b6773;
+  font-size: 14px;
+}
+
+@media (max-width: 720px) {
+  .page {
+    padding: 20px 12px 48px;
+  }
+
+  .sheet {
+    padding: 24px 18px 28px;
+  }
+
+  .header {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .tableHeader {
+    display: none;
+  }
+
+  .row {
+    grid-template-columns: 1fr;
+    gap: 10px;
+    padding: 16px 4px;
+  }
+
+  .actions {
+    justify-content: flex-start;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .row,
+  .newBtn,
+  .editBtn,
+  .pdfBtn {
+    transition: none;
+  }
 }

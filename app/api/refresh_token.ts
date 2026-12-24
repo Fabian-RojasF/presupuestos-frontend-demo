@@ -6,7 +6,7 @@ export default async function RefreshToken(){
         refresh: string;
     }
 
-    let nuevo_token = localStorage.getItem("refreshToken");
+    const nuevo_token = localStorage.getItem("refreshToken");
     if(!nuevo_token){
        console.log("Error en la busqueda del token")
        return null;

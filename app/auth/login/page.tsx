@@ -27,7 +27,7 @@ export default function Login() {
       }
       guardar_tokens(datos);
       router.push("/");
-    } catch (error) {
+    } catch {
       alert("Error al iniciar sesion, verifique los datos");
     }
   };
